@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from typing import Optional, Tuple
 
-DEFAULT_MODEL = "gemini-2.5-flash"
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
 
 try:
     from google import genai

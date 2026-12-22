@@ -1,4 +1,4 @@
-"""Interactive Plotly visualizations and dashboard widgets for EduEval AI."""
+"""Interactive Plotly visualizations styled for EduEval AI's soft light SaaS theme."""
 
 from __future__ import annotations
 
@@ -11,11 +11,13 @@ import plotly.graph_objects as go
 from scoring import CRITERIA_CONFIG
 
 PLOT_LAYOUT = dict(
-    paper_bgcolor="rgba(0,0,0,0)",
-    plot_bgcolor="rgba(19,28,49,0.55)",
-    font=dict(color="#E2E8F0", family="sans-serif"),
-    margin=dict(l=28, r=24, t=42, b=32),
+    paper_bgcolor="rgba(255,255,255,1)",
+    plot_bgcolor="rgba(250,249,246,1)",
+    font=dict(color="#2D3734", family="Inter, sans-serif"),
+    margin=dict(l=28, r=24, t=46, b=34),
 )
+
+PALETTE = ["#7B66A8", "#3E7C64", "#B86B74", "#C28342", "#2F4842"]
 
 
 def make_criteria_bar_chart(criteria_avgs: Dict[str, float], title: str = "Average Score by Pedagogical Criterion") -> go.Figure:
@@ -38,13 +40,14 @@ def make_criteria_bar_chart(criteria_avgs: Dict[str, float], title: str = "Avera
             marker=dict(color=df["Color"], line=dict(width=0)),
             text=[f"{v:.1f}" for v in df["Score"]],
             textposition="outside",
+            textfont=dict(color="#1F2927", size=12),
             hovertemplate="%{y}: <b>%{x:.1f}/100</b><extra></extra>",
         )
     )
     fig.update_layout(
         **PLOT_LAYOUT,
-        title=dict(text=title, font=dict(size=15, color="#F8FAFC")),
-        xaxis=dict(range=[0, 112], gridcolor="rgba(148,163,184,0.12)", title="Score (0–100)"),
+        title=dict(text=title, font=dict(size=15, color="#1F2927")),
+        xaxis=dict(range=[0, 114], gridcolor="#E8E4DC", title="Score (0–100)"),
         yaxis=dict(autorange="reversed", title=""),
         height=320,
     )
@@ -53,18 +56,17 @@ def make_criteria_bar_chart(criteria_avgs: Dict[str, float], title: str = "Avera
 
 def make_criteria_radar_chart(
     series: Dict[str, Dict[str, float]],
-    title: str = "Pedagogical Profile Comparison",
+    title: str = "Pedagogy Dimensions Radar",
 ) -> go.Figure:
     """Radar chart comparing one or more evaluation records across the 5 criteria."""
     categories = [str(meta["label"]) for meta in CRITERIA_CONFIG.values()]
-    palette = ["#6366F1", "#22D3EE", "#10B981", "#F59E0B", "#EC4899"]
 
     fig = go.Figure()
     for idx, (label, values_map) in enumerate(series.items()):
         r_vals = [float(values_map.get(k, 0.0)) for k in CRITERIA_CONFIG]
         r_vals.append(r_vals[0])
         theta_vals = categories + [categories[0]]
-        color = palette[idx % len(palette)]
+        color = PALETTE[idx % len(PALETTE)]
         fig.add_trace(
             go.Scatterpolar(
                 r=r_vals,
@@ -72,34 +74,34 @@ def make_criteria_radar_chart(
                 fill="toself",
                 name=label,
                 line=dict(color=color, width=2.4),
-                opacity=0.85,
+                opacity=0.72,
             )
         )
 
     fig.update_layout(
         **PLOT_LAYOUT,
-        title=dict(text=title, font=dict(size=15, color="#F8FAFC")),
+        title=dict(text=title, font=dict(size=15, color="#1F2927")),
         polar=dict(
-            bgcolor="rgba(19,28,49,0.55)",
+            bgcolor="#FAF9F6",
             radialaxis=dict(
                 visible=True,
                 range=[0, 100],
-                gridcolor="rgba(148,163,184,0.18)",
-                tickfont=dict(size=10, color="#94A3B8"),
+                gridcolor="#E2DDD4",
+                tickfont=dict(size=10, color="#6B7370"),
             ),
             angularaxis=dict(
-                gridcolor="rgba(148,163,184,0.18)",
-                tickfont=dict(size=11, color="#E2E8F0"),
+                gridcolor="#E2DDD4",
+                tickfont=dict(size=11, color="#2D3734"),
             ),
         ),
         legend=dict(orientation="h", yanchor="bottom", y=-0.22, xanchor="center", x=0.5),
-        height=370,
+        height=360,
     )
     return fig
 
 
 def make_score_trend_chart(records: List[Dict[str, object]]) -> go.Figure:
-    """Line chart tracking weighted pedagogical scores over evaluation sessions."""
+    """Soft lavender line chart tracking weighted pedagogical scores over evaluation sessions."""
     ordered = sorted(records, key=lambda r: (str(r.get("created_at", "")), int(r.get("id", 0))))
     df = pd.DataFrame(
         [
@@ -118,14 +120,13 @@ def make_score_trend_chart(records: List[Dict[str, object]]) -> go.Figure:
             x=df["Session"],
             y=df["Score"],
             mode="lines+markers",
-            line=dict(color="#22D3EE", width=3),
+            fill="tozeroy",
+            fillcolor="rgba(123, 102, 168, 0.14)",
+            line=dict(color="#7B66A8", width=3, shape="spline"),
             marker=dict(
                 size=10,
-                color=df["Score"],
-                colorscale="Viridis",
-                cmin=0,
-                cmax=100,
-                line=dict(color="#0B1120", width=1.5),
+                color="#2F4842",
+                line=dict(color="#FFFFFF", width=2),
             ),
             customdata=df[["Grade", "Question", "Timestamp"]],
             hovertemplate=(
@@ -140,16 +141,16 @@ def make_score_trend_chart(records: List[Dict[str, object]]) -> go.Figure:
     fig.add_hline(
         y=75,
         line_dash="dash",
-        line_color="rgba(16,185,129,0.55)",
+        line_color="rgba(62, 124, 100, 0.55)",
         annotation_text="Proficient (75)",
         annotation_position="top left",
-        annotation_font=dict(color="#34D399", size=11),
+        annotation_font=dict(color="#2F6650", size=11),
     )
     fig.update_layout(
         **PLOT_LAYOUT,
-        title=dict(text="Pedagogical Score Trend Across Sessions", font=dict(size=15, color="#F8FAFC")),
-        yaxis=dict(range=[0, 105], gridcolor="rgba(148,163,184,0.12)", title="Weighted Score"),
-        xaxis=dict(gridcolor="rgba(148,163,184,0.08)", tickangle=-20),
+        title=dict(text="Evaluation Performance Across Sessions", font=dict(size=15, color="#1F2927")),
+        yaxis=dict(range=[0, 105], gridcolor="#E8E4DC", title="Weighted Score"),
+        xaxis=dict(gridcolor="#EFECE6", tickangle=-18),
         height=330,
     )
     return fig
@@ -171,16 +172,17 @@ def make_mistakes_bar_chart(mistake_counts: Dict[str, int]) -> go.Figure:
             x=counts,
             y=labels,
             orientation="h",
-            marker=dict(color="#F97316"),
+            marker=dict(color="#B86B74"),
             text=counts,
             textposition="outside",
+            textfont=dict(color="#1F2927"),
             hovertemplate="%{y}<br>Occurrences: <b>%{x}</b><extra></extra>",
         )
     )
     fig.update_layout(
         **PLOT_LAYOUT,
-        title=dict(text="Frequently Detected Teaching Mistakes", font=dict(size=15, color="#F8FAFC")),
-        xaxis=dict(title="Frequency", gridcolor="rgba(148,163,184,0.12)", dtick=1),
+        title=dict(text="Frequently Detected Teaching Mistakes", font=dict(size=15, color="#1F2927")),
+        xaxis=dict(title="Frequency", gridcolor="#E8E4DC", dtick=1),
         yaxis=dict(autorange="reversed", title=""),
         height=320,
     )
@@ -204,14 +206,14 @@ def make_subject_breakdown_chart(records: List[Dict[str, object]]) -> go.Figure:
         x="Subject",
         y="Score",
         color="Score",
-        color_continuous_scale=["#EF4444", "#F59E0B", "#22D3EE", "#10B981"],
+        color_continuous_scale=["#B86B74", "#C28342", "#7B66A8", "#3E7C64"],
         range_color=[0, 100],
         text_auto=".1f",
     )
     fig.update_layout(
         **PLOT_LAYOUT,
-        title=dict(text="Average Pedagogical Score by Subject", font=dict(size=15, color="#F8FAFC")),
-        yaxis=dict(range=[0, 108], gridcolor="rgba(148,163,184,0.12)"),
+        title=dict(text="Average Pedagogical Score by Subject", font=dict(size=15, color="#1F2927")),
+        yaxis=dict(range=[0, 108], gridcolor="#E8E4DC"),
         xaxis=dict(title=""),
         coloraxis_showscale=False,
         height=320,
@@ -220,33 +222,32 @@ def make_subject_breakdown_chart(records: List[Dict[str, object]]) -> go.Figure:
 
 
 def make_score_gauge(score: float, grade_label: str, color: str) -> go.Figure:
-    """Plotly radial gauge for an individual evaluation report."""
+    """Soft ring gauge for an individual evaluation report."""
+    ring_color = "#2F4842" if score >= 75 else ("#C28342" if score >= 50 else "#B86B74")
     fig = go.Figure(
         go.Indicator(
             mode="gauge+number",
             value=score,
-            number=dict(suffix="/100", font=dict(size=34, color="#F8FAFC")),
-            title=dict(text=f"Overall Score · {grade_label}", font=dict(size=15, color="#CBD5E1")),
+            number=dict(suffix="/100", font=dict(size=32, color="#1F2927")),
+            title=dict(text=f"Overall Score · {grade_label}", font=dict(size=14, color="#5D6663")),
             gauge=dict(
-                axis=dict(range=[0, 100], tickcolor="#94A3B8"),
-                bar=dict(color=color),
-                bgcolor="rgba(15,23,42,0.7)",
-                borderwidth=1,
-                bordercolor="rgba(148,163,184,0.25)",
+                axis=dict(range=[0, 100], tickcolor="#8B9390", tickfont=dict(size=10, color="#6B7370")),
+                bar=dict(color=ring_color, thickness=0.28),
+                bgcolor="#EDEAE3",
+                borderwidth=0,
                 steps=[
-                    dict(range=[0, 40], color="rgba(239,68,68,0.18)"),
-                    dict(range=[40, 60], color="rgba(249,115,22,0.18)"),
-                    dict(range=[60, 75], color="rgba(245,158,11,0.18)"),
-                    dict(range=[75, 88], color="rgba(34,211,238,0.18)"),
-                    dict(range=[88, 100], color="rgba(16,185,129,0.22)"),
+                    dict(range=[0, 40], color="#F6E6E8"),
+                    dict(range=[40, 60], color="#F8EEE1"),
+                    dict(range=[60, 75], color="#F2EEF7"),
+                    dict(range=[75, 100], color="#E6F0EA"),
                 ],
             ),
         )
     )
     fig.update_layout(
-        paper_bgcolor="rgba(0,0,0,0)",
-        font=dict(color="#E2E8F0"),
-        margin=dict(l=18, r=18, t=38, b=10),
+        paper_bgcolor="rgba(255,255,255,1)",
+        font=dict(color="#1F2927", family="Inter, sans-serif"),
+        margin=dict(l=18, r=18, t=40, b=12),
         height=245,
     )
     return fig

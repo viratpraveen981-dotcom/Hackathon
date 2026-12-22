@@ -12,6 +12,8 @@ Main Streamlit application integrating:
 
 from __future__ import annotations
 
+import html
+
 import pandas as pd
 import streamlit as st
 
@@ -192,9 +194,9 @@ def page_home(records: list, summary: dict) -> None:
     if records:
         c1, c2 = st.columns([1.2, 1])
         with c1:
-            st.plotly_chart(make_score_trend_chart(records), use_container_width=True)
+            st.plotly_chart(make_score_trend_chart(records), width="stretch")
         with c2:
-            st.plotly_chart(make_criteria_bar_chart(summary["criteria_avgs"]), use_container_width=True)
+            st.plotly_chart(make_criteria_bar_chart(summary["criteria_avgs"]), width="stretch")
 
     # Workflow visual strip
     st.subheader("System Workflow Architecture")
@@ -294,10 +296,10 @@ def page_ai_tutor() -> None:
         st.markdown(
             f"""
             <div class="ee-card">
-                <span class="ee-badge ee-badge-cyan">{draft["mode"]}</span>
-                <span class="ee-badge ee-badge-accent">{draft["subject"]} · {draft["difficulty"]}</span>
-                <div class="ee-card-title" style="margin-top:0.65rem;">Generated Tutoring Response ({draft["tutor_label"]})</div>
-                <div style="color:#E2E8F0;font-size:0.97rem;line-height:1.65;white-space:pre-wrap;">{draft["tutor_response"]}</div>
+                <span class="ee-badge ee-badge-cyan">{html.escape(str(draft["mode"]))}</span>
+                <span class="ee-badge ee-badge-accent">{html.escape(str(draft["subject"]))} · {html.escape(str(draft["difficulty"]))}</span>
+                <div class="ee-card-title" style="margin-top:0.65rem;">Generated Tutoring Response ({html.escape(str(draft["tutor_label"]))})</div>
+                <div style="color:#E2E8F0;font-size:0.97rem;line-height:1.65;white-space:pre-wrap;">{html.escape(str(draft["tutor_response"]))}</div>
             </div>
             """,
             unsafe_allow_html=True,
@@ -405,13 +407,28 @@ def page_evaluate_tutor() -> None:
             else:
                 st.success(f"Evaluation completed. Weighted Score: **{record['weighted_score']:.1f}/100 ({record['grade_label']})**.")
             st.session_state["active_report"] = record
+            st.session_state["last_eval_report"] = record
+            st.session_state["last_eval_notice"] = res.get("notice")
             st.session_state["eval_prefill"] = None
 
-            if st.button("Open Full Evaluation Report →", type="secondary"):
-                navigate_to("Evaluation Report")
+    last_eval = st.session_state.get("last_eval_report")
+    if last_eval:
+        if st.session_state.get("last_eval_notice") and not run_eval:
+            st.info(st.session_state["last_eval_notice"])
 
-            st.divider()
-            render_evaluation_report(record)
+        nav_col, clear_col = st.columns([1.4, 2.6])
+        with nav_col:
+            if st.button("Open Full Evaluation Report →", type="secondary", use_container_width=True):
+                st.session_state["active_report"] = last_eval
+                navigate_to("Evaluation Report")
+        with clear_col:
+            if st.button("Clear Preview"):
+                st.session_state["last_eval_report"] = None
+                st.session_state["last_eval_notice"] = None
+                st.rerun()
+
+        st.divider()
+        render_evaluation_report(last_eval, key_prefix="eval_preview")
 
 
 # ---------------------------------------------------------------------------
@@ -519,15 +536,15 @@ def page_analytics(records: list, summary: dict) -> None:
 
     c1, c2 = st.columns(2)
     with c1:
-        st.plotly_chart(make_criteria_bar_chart(f_summary["criteria_avgs"]), use_container_width=True)
+        st.plotly_chart(make_criteria_bar_chart(f_summary["criteria_avgs"]), width="stretch")
     with c2:
-        st.plotly_chart(make_subject_breakdown_chart(filtered), use_container_width=True)
+        st.plotly_chart(make_subject_breakdown_chart(filtered), width="stretch")
 
     c3, c4 = st.columns(2)
     with c3:
-        st.plotly_chart(make_score_trend_chart(filtered), use_container_width=True)
+        st.plotly_chart(make_score_trend_chart(filtered), width="stretch")
     with c4:
-        st.plotly_chart(make_mistakes_bar_chart(f_summary["mistake_counts"]), use_container_width=True)
+        st.plotly_chart(make_mistakes_bar_chart(f_summary["mistake_counts"]), width="stretch")
 
     # Radar overview of top tutors
     st.subheader("Tutor Profile Comparison")
@@ -538,7 +555,7 @@ def page_analytics(records: list, summary: dict) -> None:
         tutor_profiles[tutor_name] = sub_sum["criteria_avgs"]
     st.plotly_chart(
         make_criteria_radar_chart(tutor_profiles, title="Average 5-Criteria Profile by AI Tutor"),
-        use_container_width=True,
+        width="stretch",
     )
 
 
@@ -573,7 +590,7 @@ def page_history(records: list) -> None:
         )
         st.dataframe(
             table_df,
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
             column_config={
                 "Score": st.column_config.ProgressColumn(
@@ -686,27 +703,27 @@ def page_about() -> None:
         )
 
     with c2:
-        st.markdown(
+        rubric_rows = "".join(
+            f"""
+            <div style="margin-bottom:0.75rem;">
+                <div style="display:flex;justify-content:space-between;">
+                    <strong style="color:{meta['color']};">{html.escape(str(meta['label']))}</strong>
+                    <span style="color:#F8FAFC;font-weight:700;">{meta['weight_pct']}%</span>
+                </div>
+                <div class="ee-muted" style="font-size:0.83rem;">{html.escape(str(meta['description']))}</div>
+            </div>
             """
+            for meta in CRITERIA_CONFIG.values()
+        )
+        st.markdown(
+            f"""
             <div class="ee-card">
                 <div class="ee-card-title">Weighted Pedagogical Rubric</div>
+                {rubric_rows}
+            </div>
             """,
             unsafe_allow_html=True,
         )
-        for key, meta in CRITERIA_CONFIG.items():
-            st.markdown(
-                f"""
-                <div style="margin-bottom:0.65rem;">
-                    <div style="display:flex;justify-content:space-between;">
-                        <strong style="color:{meta['color']};">{meta['label']}</strong>
-                        <span style="color:#F8FAFC;font-weight:700;">{meta['weight_pct']}%</span>
-                    </div>
-                    <div class="ee-muted" style="font-size:0.83rem;">{meta['description']}</div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-        st.markdown("</div>", unsafe_allow_html=True)
 
     st.subheader("Configuring Live Google Gemini Mode")
     st.code(

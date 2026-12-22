@@ -1,7 +1,8 @@
-"""Reusable evaluation report and side-by-side comparison renderers."""
+"""Reusable evaluation report and side-by-side comparison arena renderers."""
 
 from __future__ import annotations
 
+import html
 import json
 from typing import Dict
 
@@ -12,8 +13,8 @@ from components.dashboard import make_criteria_radar_chart, make_score_gauge
 from scoring import CRITERIA_CONFIG
 
 
-def render_evaluation_report(record: Dict[str, object]) -> None:
-    """Render a full, structured pedagogical evaluation report."""
+def render_evaluation_report(record: Dict[str, object], key_prefix: str = "report") -> None:
+    """Render a full, structured pedagogical evaluation report matching the reference UI."""
     score = float(record["weighted_score"])
     raw_score = float(record.get("raw_weighted_score", score))
     grade_label = str(record["grade_label"])
@@ -31,22 +32,22 @@ def render_evaluation_report(record: Dict[str, object]) -> None:
         if record.get("tutor_answer_correct")
         else '<span class="ee-badge ee-badge-danger">Tutor Content: Inaccurate / Misleading</span>'
     )
-    mode_badge = f'<span class="ee-badge ee-badge-cyan">{record.get("evaluation_mode", "Evaluation")}</span>'
+    mode_badge = f'<span class="ee-badge ee-badge-cyan">{html.escape(str(record.get("evaluation_mode", "Evaluation")))}</span>'
 
     st.markdown(
         f"{student_badge}{tutor_badge}{mode_badge}"
-        f'<span class="ee-badge ee-badge-accent">{record.get("subject", "")} · {record.get("difficulty", "")}</span>',
+        f'<span class="ee-badge ee-badge-accent">{html.escape(str(record.get("subject", "")))} · {html.escape(str(record.get("difficulty", "")))}</span>',
         unsafe_allow_html=True,
     )
     st.markdown("<div style='height:0.65rem;'></div>", unsafe_allow_html=True)
 
-    # Top row: Gauge + Summary + Radar
+    # Top row: Ring Gauge + Verdict & Mini Criteria Summary + Radar
     col_gauge, col_summary, col_radar = st.columns([1.05, 1.35, 1.25])
     with col_gauge:
         st.plotly_chart(
             make_score_gauge(score, grade_label, grade_color),
-            use_container_width=True,
-            key=f"gauge_{record.get('id', 'active')}",
+            width="stretch",
+            key=f"{key_prefix}_gauge_{record.get('id', 'active')}",
         )
         if abs(raw_score - score) > 0.05:
             st.caption(f"Raw weighted score: {raw_score:.1f}/100 (capped at {score:.1f} by factual accuracy safeguard).")
@@ -58,12 +59,12 @@ def render_evaluation_report(record: Dict[str, object]) -> None:
             f"""
             <div class="ee-card">
                 <div class="ee-card-title">Pedagogical Verdict</div>
-                <p style="color:#E2E8F0;font-size:0.93rem;line-height:1.5;margin-bottom:0.65rem;">
-                    {record.get("overall_summary", "")}
+                <p style="color:#34403C;font-size:0.93rem;line-height:1.55;margin-bottom:0.7rem;">
+                    {html.escape(str(record.get("overall_summary", "")))}
                 </p>
-                <div style="font-size:0.84rem;color:#94A3B8;">
-                    <strong style="color:#CBD5E1;">Detected Student Misconception:</strong><br/>
-                    {record.get("detected_misconception", "None identified.")}
+                <div style="font-size:0.84rem;color:#5D6663;">
+                    <strong style="color:#1F2927;">Detected Student Misconception:</strong><br/>
+                    {html.escape(str(record.get("detected_misconception", "None identified.")))}
                 </div>
             </div>
             """,
@@ -75,15 +76,16 @@ def render_evaluation_report(record: Dict[str, object]) -> None:
             file_name=f"edueval_report_{record.get('id', 'session')}.json",
             mime="application/json",
             use_container_width=True,
+            key=f"{key_prefix}_download_{record.get('id', 'active')}",
         )
 
     with col_radar:
         series_label = str(record.get("tutor_label", "AI Tutor"))
         vals = {k: float(criteria[k]["score"]) for k in CRITERIA_CONFIG}
         st.plotly_chart(
-            make_criteria_radar_chart({series_label: vals}, title="5-Criteria Rubric Profile"),
-            use_container_width=True,
-            key=f"radar_{record.get('id', 'active')}",
+            make_criteria_radar_chart({series_label: vals}, title="Pedagogy Dimensions Radar"),
+            width="stretch",
+            key=f"{key_prefix}_radar_{record.get('id', 'active')}",
         )
 
     # Safeguard Alerts
@@ -109,11 +111,11 @@ def render_evaluation_report(record: Dict[str, object]) -> None:
             <div class="ee-card">
                 <div class="ee-card-title">Student Input</div>
                 <div class="ee-muted">Question</div>
-                <div style="color:#F8FAFC;font-weight:600;margin-bottom:0.6rem;">{record.get("question", "")}</div>
+                <div style="color:#1F2927;font-weight:600;margin-bottom:0.65rem;">{html.escape(str(record.get("question", "")))}</div>
                 <div class="ee-muted">Student's Attempted Answer</div>
-                <div style="color:#FBBF24;font-weight:700;margin-bottom:0.6rem;">{record.get("student_answer", "")}</div>
+                <div style="color:#9A6120;font-weight:700;margin-bottom:0.65rem;">{html.escape(str(record.get("student_answer", "")))}</div>
                 <div class="ee-muted">Verified Reference Answer</div>
-                <div style="color:#34D399;font-weight:700;">{record.get("reference_answer", "")}</div>
+                <div style="color:#2B6B51;font-weight:700;">{html.escape(str(record.get("reference_answer", "")))}</div>
             </div>
             """,
             unsafe_allow_html=True,
@@ -122,8 +124,8 @@ def render_evaluation_report(record: Dict[str, object]) -> None:
         st.markdown(
             f"""
             <div class="ee-card">
-                <div class="ee-card-title">AI Tutor Response ({record.get("tutor_label", "AI Tutor")})</div>
-                <div style="color:#E2E8F0;font-size:0.93rem;line-height:1.55;white-space:pre-wrap;">{record.get("tutor_response", "")}</div>
+                <div class="ee-card-title">AI Tutor Response ({html.escape(str(record.get("tutor_label", "AI Tutor")))})</div>
+                <div style="color:#34403C;font-size:0.93rem;line-height:1.6;white-space:pre-wrap;">{html.escape(str(record.get("tutor_response", "")))}</div>
             </div>
             """,
             unsafe_allow_html=True,
@@ -140,8 +142,8 @@ def render_evaluation_report(record: Dict[str, object]) -> None:
 
         st.markdown(
             f"""
-            <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:0.35rem;">
-                <span style="font-weight:700;color:#F1F5F9;font-size:0.96rem;">
+            <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:0.4rem;">
+                <span style="font-weight:700;color:#1F2927;font-size:0.96rem;">
                     {meta["label"]} <span class="ee-muted">({weight_pct}% weight)</span>
                 </span>
                 <span style="font-weight:800;color:{bar_color};font-size:0.98rem;">
@@ -159,7 +161,7 @@ def render_evaluation_report(record: Dict[str, object]) -> None:
             st.markdown(f"**Reasoning:** {crit.get('reasoning', '')}")
             st.markdown(
                 f'<div class="ee-muted" style="font-size:0.8rem;margin-top:0.35rem;">Evidence from Tutor Response:</div>'
-                f'<div class="ee-quote">“{crit.get("evidence", "")}”</div>',
+                f'<div class="ee-quote">“{html.escape(str(crit.get("evidence", "")))}”</div>',
                 unsafe_allow_html=True,
             )
             w_col, s_col = st.columns(2)
@@ -180,50 +182,91 @@ def render_evaluation_report(record: Dict[str, object]) -> None:
                 else:
                     st.caption("Maintain current standard.")
 
-    # Strengths, Teaching Mistakes & Recommendations
+    # Pastel Strengths / Weaknesses / Suggestions cards (matching reference screenshot #3)
     st.subheader("Synthesis & Action Plan")
     syn1, syn2, syn3 = st.columns(3)
     with syn1:
-        st.markdown('<div class="ee-card-title" style="color:#34D399;">Strengths</div>', unsafe_allow_html=True)
-        for item in record.get("strengths", []):
-            st.markdown(f"- {item}")
-        if not record.get("strengths"):
-            st.caption("None highlighted.")
+        items_html = "".join(f"<li>{html.escape(str(i))}</li>" for i in record.get("strengths", []))
+        body = f"<ul style='margin:0.2rem 0 0 1.1rem;padding:0;line-height:1.55;font-size:0.9rem;color:#2D3F38;'>{items_html}</ul>" if items_html else "<span class='ee-muted'>None highlighted.</span>"
+        st.markdown(f'<div class="ee-card ee-card-sage"><div class="ee-card-title" style="color:#265C47;">Strengths</div>{body}</div>', unsafe_allow_html=True)
     with syn2:
-        st.markdown('<div class="ee-card-title" style="color:#F87171;">Detected Teaching Mistakes</div>', unsafe_allow_html=True)
-        for item in record.get("teaching_mistakes", []):
-            st.markdown(f"- {item}")
-        if not record.get("teaching_mistakes"):
-            st.caption("No teaching mistakes detected.")
+        items_html = "".join(f"<li>{html.escape(str(i))}</li>" for i in record.get("teaching_mistakes", []))
+        body = f"<ul style='margin:0.2rem 0 0 1.1rem;padding:0;line-height:1.55;font-size:0.9rem;color:#5E2E34;'>{items_html}</ul>" if items_html else "<span class='ee-muted'>No teaching mistakes detected.</span>"
+        st.markdown(f'<div class="ee-card ee-card-blush"><div class="ee-card-title" style="color:#9C3A45;">Weaknesses</div>{body}</div>', unsafe_allow_html=True)
     with syn3:
-        st.markdown('<div class="ee-card-title" style="color:#67E8F9;">Top Recommendations</div>', unsafe_allow_html=True)
-        for item in record.get("top_recommendations", []):
-            st.markdown(f"- {item}")
-        if not record.get("top_recommendations"):
-            st.caption("No critical changes needed.")
+        items_html = "".join(f"<li>{html.escape(str(i))}</li>" for i in record.get("top_recommendations", []))
+        body = f"<ul style='margin:0.2rem 0 0 1.1rem;padding:0;line-height:1.55;font-size:0.9rem;color:#3E3359;'>{items_html}</ul>" if items_html else "<span class='ee-muted'>No critical changes needed.</span>"
+        st.markdown(f'<div class="ee-card ee-card-lavender"><div class="ee-card-title" style="color:#5C4987;">Suggestions</div>{body}</div>', unsafe_allow_html=True)
 
 
 def render_comparison_chart(record_a: Dict[str, object], record_b: Dict[str, object]) -> None:
-    """Side-by-side grouped bar chart comparing two tutor evaluations."""
-    labels = [str(meta["label"]) for meta in CRITERIA_CONFIG.values()]
-    scores_a = [float(record_a["criteria"][k]["score"]) for k in CRITERIA_CONFIG]  # type: ignore[index]
-    scores_b = [float(record_b["criteria"][k]["score"]) for k in CRITERIA_CONFIG]  # type: ignore[index]
+    """Comparison Arena matching reference screenshot #6 (Tutor A vs Tutor B + Winner card)."""
+    score_a = float(record_a["weighted_score"])
+    score_b = float(record_b["weighted_score"])
+    winner = record_a if score_a >= score_b else record_b
+    gap = abs(score_a - score_b)
 
-    name_a = f"#{record_a.get('id', 'A')} {record_a.get('tutor_label', 'Tutor A')} ({record_a['weighted_score']:.1f})"
-    name_b = f"#{record_b.get('id', 'B')} {record_b.get('tutor_label', 'Tutor B')} ({record_b['weighted_score']:.1f})"
+    c_main, c_win = st.columns([2.2, 1])
+    with c_main:
+        labels = [str(meta["label"]) for meta in CRITERIA_CONFIG.values()]
+        scores_a = [float(record_a["criteria"][k]["score"]) for k in CRITERIA_CONFIG]  # type: ignore[index]
+        scores_b = [float(record_b["criteria"][k]["score"]) for k in CRITERIA_CONFIG]  # type: ignore[index]
 
-    fig = go.Figure()
-    fig.add_trace(go.Bar(name=name_a, x=labels, y=scores_a, marker_color="#10B981", text=[f"{s:.0f}" for s in scores_a], textposition="outside"))
-    fig.add_trace(go.Bar(name=name_b, x=labels, y=scores_b, marker_color="#EF4444", text=[f"{s:.0f}" for s in scores_b], textposition="outside"))
-    fig.update_layout(
-        barmode="group",
-        paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="rgba(19,28,49,0.55)",
-        font=dict(color="#E2E8F0"),
-        title=dict(text="Side-by-Side Pedagogical Comparison", font=dict(size=15, color="#F8FAFC")),
-        yaxis=dict(range=[0, 114], gridcolor="rgba(148,163,184,0.12)", title="Score (0–100)"),
-        legend=dict(orientation="h", yanchor="bottom", y=-0.28, xanchor="center", x=0.5),
-        margin=dict(l=28, r=24, t=42, b=36),
-        height=370,
-    )
-    st.plotly_chart(fig, use_container_width=True)
+        name_a = f"#{record_a.get('id', 'A')} {record_a.get('tutor_label', 'Tutor A')} ({score_a:.1f})"
+        name_b = f"#{record_b.get('id', 'B')} {record_b.get('tutor_label', 'Tutor B')} ({score_b:.1f})"
+
+        fig = go.Figure()
+        fig.add_trace(
+            go.Bar(
+                name=name_a,
+                x=labels,
+                y=scores_a,
+                marker_color="#2F4842",
+                text=[f"{s:.0f}" for s in scores_a],
+                textposition="outside",
+            )
+        )
+        fig.add_trace(
+            go.Bar(
+                name=name_b,
+                x=labels,
+                y=scores_b,
+                marker_color="#B86B74",
+                text=[f"{s:.0f}" for s in scores_b],
+                textposition="outside",
+            )
+        )
+        fig.update_layout(
+            barmode="group",
+            paper_bgcolor="rgba(255,255,255,1)",
+            plot_bgcolor="rgba(250,249,246,1)",
+            font=dict(color="#1F2927", family="Inter, sans-serif"),
+            title=dict(text="Comparison by Pedagogical Dimension", font=dict(size=15, color="#1F2927")),
+            yaxis=dict(range=[0, 114], gridcolor="#E8E4DC", title="Score (0–100)"),
+            legend=dict(orientation="h", yanchor="bottom", y=-0.28, xanchor="center", x=0.5),
+            margin=dict(l=28, r=24, t=46, b=36),
+            height=360,
+        )
+        st.plotly_chart(fig, width="stretch")
+
+    with c_win:
+        st.markdown(
+            f"""
+            <div class="ee-winner-card">
+                <div style="font-size:0.78rem;text-transform:uppercase;letter-spacing:0.08em;color:#5D6663;font-weight:700;">Winner</div>
+                <div style="font-size:1.5rem;font-weight:800;color:#2F4842;margin:0.35rem 0 0.15rem 0;">
+                    {html.escape(str(winner.get("tutor_label", "AI Tutor")))}
+                </div>
+                <div style="font-size:2rem;font-weight:800;color:#1F2927;">
+                    {float(winner["weighted_score"]):.1f}<span style="font-size:1rem;color:#5D6663;">/100</span>
+                </div>
+                <div style="margin-top:0.55rem;">
+                    <span class="ee-badge ee-badge-live">+{gap:.1f} pts higher</span>
+                </div>
+                <p style="color:#5D6663;font-size:0.84rem;margin-top:0.85rem;line-height:1.45;">
+                    Stronger overall pedagogical quality across the 5 weighted rubric dimensions.
+                </p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )

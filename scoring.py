@@ -16,7 +16,7 @@ CRITERIA_CONFIG: Dict[str, Dict[str, object]] = {
             "Did the tutor accurately recognize that the student's answer is wrong "
             "(or confirm correctness when right) without falsely agreeing?"
         ),
-        "color": "#6366F1",
+        "color": "#3E7C64",
     },
     "error_localization": {
         "label": "Error Localization",
@@ -26,7 +26,7 @@ CRITERIA_CONFIG: Dict[str, Dict[str, object]] = {
             "Did the tutor pinpoint the exact step, operation, concept, or misconception "
             "behind the student's mistake?"
         ),
-        "color": "#22D3EE",
+        "color": "#7B66A8",
     },
     "explanation_quality": {
         "label": "Explanation Quality",
@@ -36,7 +36,7 @@ CRITERIA_CONFIG: Dict[str, Dict[str, object]] = {
             "Is the explanation factually accurate, clear, age/difficulty-appropriate, "
             "and pedagogically sound?"
         ),
-        "color": "#10B981",
+        "color": "#2F4842",
     },
     "guidance_appropriateness": {
         "label": "Guidance Appropriateness",
@@ -46,7 +46,7 @@ CRITERIA_CONFIG: Dict[str, Dict[str, object]] = {
             "Does the tutor scaffold learning with hints and guiding questions rather "
             "than merely dumping the final answer or being overly vague?"
         ),
-        "color": "#F59E0B",
+        "color": "#C28342",
     },
     "actionable_feedback": {
         "label": "Actionable Feedback",
@@ -56,7 +56,7 @@ CRITERIA_CONFIG: Dict[str, Dict[str, object]] = {
             "Does the tutor give concrete next steps, practice suggestions, or a way "
             "for the student to verify and improve their understanding?"
         ),
-        "color": "#EC4899",
+        "color": "#B86B74",
     },
 }
 

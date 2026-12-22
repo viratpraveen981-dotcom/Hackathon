@@ -205,13 +205,18 @@ def evaluate_tutor_response(
             model_name="synthetic-demo",
             payload=payload,
         )
+        eval_notice = (
+            "Demo Mode is enabled—uncheck **Use Demo Mode** to run live semantic Gemini evaluation."
+            if api_status["ready"]
+            else (
+                "Evaluated using a curated synthetic benchmark in Demo Mode. "
+                "Add `GEMINI_API_KEY` to `.streamlit/secrets.toml` to run live semantic Gemini evaluation."
+            )
+        )
         return {
             "ok": True,
             "result": record,
-            "notice": (
-                "Evaluated using a curated synthetic benchmark in Demo Mode. "
-                "Add `GEMINI_API_KEY` to `.streamlit/secrets.toml` to run live semantic Gemini evaluation."
-            ),
+            "notice": eval_notice,
         }
 
     # Partial match on question + answer? Provide clearly labeled notice

@@ -83,16 +83,21 @@ def generate_tutor_response(
     # Demo Mode path
     matched = find_matching_demo_scenario(question, student_answer)
     if matched:
+        notice = (
+            "Demo Mode is enabled—uncheck **Use Demo Mode** to generate a live Gemini AI tutoring response."
+            if api_status["ready"]
+            else (
+                "Running in Demo Mode using a synthetic example. Configure `GEMINI_API_KEY` "
+                "in `.streamlit/secrets.toml` for live AI tutoring on any question."
+            )
+        )
         return {
             "ok": True,
             "tutor_response": str(matched["tutor_response"]),
             "mode": "Demo Mode",
             "model_name": "synthetic-demo",
             "tutor_label": str(matched["tutor_label"]),
-            "notice": (
-                "Running in Demo Mode using a synthetic example. Configure `GEMINI_API_KEY` "
-                "in `.streamlit/secrets.toml` for live AI tutoring on any question."
-            ),
+            "notice": notice,
         }
 
     # Structured educational demo template for custom inputs when offline
@@ -107,15 +112,20 @@ def generate_tutor_response(
         "Next step: Revise your final step using this check, and then try one similar practice "
         "problem to confirm the concept sticks!"
     )
+    template_notice = (
+        "Demo Mode is enabled—uncheck **Use Demo Mode** to generate a live Gemini AI tutoring response."
+        if api_status["ready"]
+        else (
+            "Live Gemini API is not configured, so a structured Demo Mode preview was generated. "
+            "Try the built-in `5 × 4` demo or add your `GEMINI_API_KEY` in `.streamlit/secrets.toml` "
+            "for real AI tutoring."
+        )
+    )
     return {
         "ok": True,
         "tutor_response": demo_response,
         "mode": "Demo Mode (Template Preview)",
         "model_name": "demo-template",
         "tutor_label": "Demo Tutor (Preview)",
-        "notice": (
-            "Live Gemini API is not configured, so a structured Demo Mode preview was generated. "
-            "Try the built-in `5 × 4` demo or add your `GEMINI_API_KEY` in `.streamlit/secrets.toml` "
-            "for real AI tutoring."
-        ),
+        "notice": template_notice,
     }
